@@ -241,6 +241,26 @@ Main Agent는 원본 로그를 보지 않습니다. 시작 메시지로 트리�
 - 업로드는 사건 처리 흐름 안에서 기다립니다. 서버에 접속할 수 없으면 그 사건의 게시가 약 20초 늦어질 수 있습니다.
 - 접속 정보를 바꾼 뒤에는 `uv run python scripts/upload_report_sftp.py`로 최근 보고서 한 건을 올려 확인합니다.
 
+### 로컬 보고서 정리
+
+`REPORT_DIR`의 보고서는 자동으로 지우지 않고 보관 기간 설정도 없으므로 서버에서 직접 정리합니다. 보고서에는 쿼리 조건과 회사·사용자 식별자가 담길 수 있으니 오래 쌓아 두지 않습니다.
+
+- SFTP 업로드에 실패한 보고서는 로컬 파일이 유일한 사본입니다. 로그에서 `리포트 SFTP 업로드 실패`를 찾아 해당 파일을 다시 올린 뒤에 지웁니다.
+- 지우기 전에 대상을 먼저 확인합니다. 아래는 수정된 지 30일이 지난 보고서입니다.
+
+  ```bash
+  find <REPORT_DIR> -maxdepth 1 -name 'report-*.html' -mtime +30 -print
+  find <REPORT_DIR> -maxdepth 1 -name 'report-*.html' -mtime +30 -delete
+  ```
+
+- 주기적으로 정리하려면 실행 계정의 crontab에 넣습니다. 매일 03시에 30일 지난 보고서를 지우는 예입니다.
+
+  ```
+  0 3 * * * find <REPORT_DIR> -maxdepth 1 -name 'report-*.html' -mtime +30 -delete
+  ```
+
+- `<REPORT_DIR>`는 절대 경로로 적습니다. 기본값 `reports`는 작업 디렉터리 기준 상대 경로라 cron에서는 다른 곳을 가리킵니다.
+
 ### Kafka 연결 감시
 
 - offset은 `(group, topic, partition)` 기준입니다. committed offset이 없으면 `auto_offset_reset=latest`로 끝에서 시작하므로, 처음 기동하기 전에 보낸 메시지는 읽지 않습니다.
