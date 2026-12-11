@@ -2,6 +2,15 @@
 
 이 프로젝트는 [SemVer](https://semver.org/lang/ko/)를 따른다. 운영에 영향을 주는 비호환 변경은 major, 기능 추가·동작 변경은 minor, 버그 수정과 문서·테스트 변경은 patch로 올린다. 개발 도구(`.claude/`, `tests/`)만 바뀌면 버전을 올리지 않고 아래 Unreleased에 적어 다음 릴리스에 싣는다.
 
+## [0.5.1] - 2026-12-11
+
+### 수정
+- ES 요청의 `x-opaque-id`에서 0.5.0이 `rca_auto_agent`로 바꾼 user를 다시 `agent`로 되돌렸다. service는 0.5.0의 `app`을 유지한다. 지금 값은 `service=app,env=prod,project=auto_rca,company=newenai,user=agent`다.
+
+### 운영 영향
+- ES에서 ClusterGuard 요청을 `user=agent`로 찾는 조회는 그대로 쓴다. 0.5.0에 맞춰 `user=rca_auto_agent`로 바꾼 조회가 있으면 되돌린다.
+- `.env` 변수, 보고서 형식·파일명, SFTP 경로는 바뀌지 않는다.
+
 ## [0.5.0] - 2026-12-11
 
 ### 추가
