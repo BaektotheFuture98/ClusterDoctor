@@ -55,7 +55,7 @@ _logger = logging.getLogger(__name__)
 # 이어진다. 이름만으로 고칠 자리는 충분히 특정된다.
 _SETTING_HINT = (
     "settings의 llm_provider와 모델 설정"
-    "(gemini_model / nvidia_model / openai_compatible_model)"
+    "(gemini_model / nvidia_model / openai_model)"
 )
 
 # 로그 메시지는 ASCII로 쓴다. root StreamHandler가 sys.stderr에 쓰고 Python이
@@ -67,7 +67,7 @@ _UNVERIFIED_WARNING = (
     "The main DeepAgent delegates only through tool calls and will not be "
     "able to work if the model cannot emit them. "
     "Settings to check: llm_provider, gemini_model, nvidia_model, "
-    "openai_compatible_model."
+    "openai_model."
 )
 
 

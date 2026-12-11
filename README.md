@@ -184,12 +184,12 @@ Main Agent는 원본 로그를 보지 않습니다. 시작 메시지로 트리�
 
 | 변수 | 기본값 | 설명 |
 |---|---|---|
-| `LLM_PROVIDER` | `nvidia_nim` | `gemini`, `nvidia_nim`, `openai_compatible` 중 하나 |
-| `GEMINI_API_KEY` / `NVIDIA_API_KEY` / `OPENAI_COMPATIBLE_API_KEY` | — | 선택한 provider의 key는 필수 |
+| `LLM_PROVIDER` | `nvidia_nim` | `gemini`, `nvidia_nim`, `openai` 중 하나 |
+| `GEMINI_API_KEY` / `NVIDIA_API_KEY` / `OPENAI_API_KEY` | — | 선택한 provider의 key는 필수 |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | |
 | `NVIDIA_MODEL` | `google/gemma-4-31b-it` | litellm 로컬 비용표에 없어 비용이 0으로 기록될 수 있음 |
-| `OPENAI_COMPATIBLE_MODEL` | — | `openai_compatible`이면 필수. 서버가 아는 모델 이름 그대로. litellm 레지스트리에 없으면 비용 0, tool call 지원 미확인 경고 |
-| `OPENAI_COMPATIBLE_BASE_URL` | — | `openai_compatible`이면 필수. OpenAI Chat Completions 규격 endpoint(보통 `/v1`까지) |
+| `OPENAI_MODEL` | — | `openai`이면 필수 |
+| `OPENAI_BASE_URL` | — | 비우면 OpenAI 본사 API. OpenAI 호환 서버(게이트웨이·vLLM 등)를 쓸 때만 `/v1`까지 적음. 그 서버의 모델이 litellm 레지스트리에 없으면 비용 0, tool call 지원 미확인 경고 |
 | `ANALYSIS_CONCURRENCY` | `15` | 분 단위 선별에서 동시에 처리하는 분의 수. 낮추면 메모리 피크가 줄고 분석이 느려질 수 있음 |
 | `LITELLM_LOCAL_MODEL_COST_MAP` | `True` | litellm이 GitHub에서 비용표를 받지 않게 함(코드가 기본으로 설정) |
 

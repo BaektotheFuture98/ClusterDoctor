@@ -97,11 +97,10 @@ _PROVIDER_PREFIX: dict[str, str] = {
     #    깊이를 올리는 길이 없어, 추론은 프롬프트로 유도한다 —
     #    구획 CoT 프롬프트를 볼 것.
     "nvidia_nim": "nvidia_nim",
-    # OpenAI 호환 서버. litellm은 ``openai/`` prefix에 ``api_base``를 함께 받아야
-    # 그 서버로 보낸다. ``api_base`` 없이 부르면 api.openai.com으로 간다.
-    # 모델 이름이 litellm 레지스트리에 없으면 비용은 0, tool call 지원 여부는
-    # 미확인 경고로 남는다(chat_model.require_tool_calling).
-    "openai_compatible": "openai",
+    # ``api_base``가 없으면 api.openai.com으로, 있으면 그 OpenAI 호환 서버로 간다.
+    # 호환 서버의 모델 이름이 litellm 레지스트리에 없으면 비용은 0, tool call
+    # 지원 여부는 미확인 경고로 남는다(chat_model.require_tool_calling).
+    "openai": "openai",
 }
 
 # 응답에 텍스트가 없을 때의 안내. litellm은 provider의 원본 사유 문자열을
