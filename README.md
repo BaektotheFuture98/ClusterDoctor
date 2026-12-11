@@ -32,7 +32,7 @@ HTTP 서비스가 아니라 계속 실행되는 Kafka consumer입니다. 분석�
 - 문제성 로그를 `KAFKA_TOPIC`으로 보내는 Kafka
 - slowlog·query log·node metric·node log 테이블이 있는 ClickHouse
 - cluster health·노드 정보 조회용 Elasticsearch
-- Gemini 또는 NVIDIA NIM API key 하나
+- Gemini·NVIDIA NIM·OpenAI 중 하나의 API key
 - 선택: data node 로그를 읽을 SSH 계정, 장애 패턴 위키(monitoring-wiki MCP 서버)
 
 ### 설치와 실행
@@ -189,7 +189,7 @@ Main Agent는 원본 로그를 보지 않습니다. 시작 메시지로 트리�
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | |
 | `NVIDIA_MODEL` | `google/gemma-4-31b-it` | litellm 로컬 비용표에 없어 비용이 0으로 기록될 수 있음 |
 | `OPENAI_MODEL` | — | `openai`이면 필수 |
-| `OPENAI_BASE_URL` | — | 비우면 OpenAI 본사 API. OpenAI 호환 서버(게이트웨이·vLLM 등)를 쓸 때만 `/v1`까지 적음. 그 서버의 모델이 litellm 레지스트리에 없으면 비용 0, tool call 지원 미확인 경고 |
+| `OPENAI_BASE_URL` | — | 비우면 OpenAI 본사 API. OpenAI 호환 서버(게이트웨이·vLLM 등)를 쓸 때만 `/v1`까지 적음 |
 | `ANALYSIS_CONCURRENCY` | `15` | 분 단위 선별에서 동시에 처리하는 분의 수. 낮추면 메모리 피크가 줄고 분석이 느려질 수 있음 |
 | `LITELLM_LOCAL_MODEL_COST_MAP` | `True` | litellm이 GitHub에서 비용표를 받지 않게 함(코드가 기본으로 설정) |
 
@@ -235,7 +235,7 @@ Main Agent는 원본 로그를 보지 않습니다. 시작 메시지로 트리�
 
 ### SFTP 업로드 동작
 
-- 보고서는 항상 `REPORT_DIR`에 먼저 저장하고, 저장에 성공한 파일만 올립니다. 로컬 파일은 자동으로 지우지 않습니다.
+- 보고서는 항상 `REPORT_DIR`에 먼저 저장하고, 저장에 성공한 파일만 올립니다.
 - 임시 이름(`.part`)으로 올린 뒤 이름을 바꾸므로 받는 쪽이 쓰다 만 파일을 보지 않습니다. 같은 이름이 있으면 `-2`, `-3`을 붙여 덮어쓰지 않습니다. 원격 디렉터리가 없으면 만듭니다.
 - 네트워크 오류는 한 번 더 시도하고, 그래도 실패하면 로그만 남깁니다. 인증 실패·호스트 키 불일치·권한 오류는 다시 시도하지 않습니다.
 - 업로드는 사건 처리 흐름 안에서 기다립니다. 서버에 접속할 수 없으면 그 사건의 게시가 약 20초 늦어질 수 있습니다.
@@ -396,7 +396,7 @@ src/cluster_doctor/
 
 ## 알려진 한계
 
-- 무료 tier의 토큰 한도에는 여전히 닿을 수 있습니다. 재시도를 줄여도 프롬프트 자체가 크면 바쁜 구간에서 한도를 넘습니다.
+- 무료 tier의 토큰 한도에 닿을 수 있습니다. 프롬프트가 크면 바쁜 구간에서 한도를 넘습니다.
 - 모델의 해석(`narrative`)이 실행마다 비어 있을 수 있습니다. 그래도 관측값과 수집 누락은 보고서에 전달됩니다.
 - 대기 큐는 메모리 기반입니다. 프로세스가 끝나면 대기 중인 신호를 복구하지 않고, 실패한 사건을 자동으로 다시 실행하지 않습니다. 큐가 가득 차면 새 신호를 버립니다.
 - 마스터 로그 0건과 아직 적재되지 않음을 구별하지 못합니다. 마스터 로그는 ClickHouse에서만 읽고, SSH로 대신 읽지 않습니다.
