@@ -48,6 +48,12 @@ def test_settings_pass_base_url_when_given():
     assert _settings(openai_base_url=f" {_BASE_URL} ").llm_api_base == _BASE_URL
 
 
+def test_settings_strip_openai_values_that_are_sent():
+    settings = _settings(openai_api_key=" test-key\n", openai_model="test-model ")
+    assert settings.llm_api_key == "test-key"
+    assert settings.llm_model == "test-model"
+
+
 @pytest.mark.parametrize("field", ["openai_api_key", "openai_model"])
 def test_settings_require_openai_key_and_model(field):
     with pytest.raises(ValidationError, match=field):
@@ -113,6 +119,15 @@ def test_unregistered_openai_model_only_warns(model, caplog):
     # get_model_info는 미등재 모델에도 기능이 빈 정보를 돌려줄 때가 있다. 그것을 "미지원"으로 읽으면 새 모델을 막는다.
     chat_model.require_tool_calling("openai", model)
     assert chat_model._UNVERIFIED_WARNING in caplog.text
+
+
+def test_exact_registry_entry_is_checked_even_if_lookup_resolves_elsewhere(monkeypatch):
+    # model_id 그대로 등재된 모델은 get_model_info 결과와 무관하게 지원 여부를 본다.
+    monkeypatch.setitem(chat_model.litellm.model_cost, "nvidia_nim/no-tools", {})
+    monkeypatch.setattr(chat_model.litellm, "get_model_info", lambda **kw: {"key": "unregistered"})
+    monkeypatch.setattr(chat_model.litellm, "supports_function_calling", lambda **kw: False)
+    with pytest.raises(chat_model.ConfigurationError):
+        chat_model.require_tool_calling("nvidia_nim", "no-tools")
 
 
 def test_openai_model_without_tool_calling_is_rejected():

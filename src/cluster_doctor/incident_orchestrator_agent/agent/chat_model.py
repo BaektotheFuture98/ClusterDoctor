@@ -71,6 +71,25 @@ _UNVERIFIED_WARNING = (
 )
 
 
+def _is_registered(model_id: str) -> bool:
+    """litellm 레지스트리에 이 모델의 항목이 실제로 있는가.
+
+    ``model_id`` 그대로 등재돼 있으면 등재다(gemini·nvidia_nim의 키 형식).
+    openai 모델은 prefix 없이(``gpt-4o``) 등재돼 있어 그것만으로는 늘 미등재로
+    읽히므로, provider별 키 규칙을 아는 get_model_info가 찾은 key도 본다. 다만
+    get_model_info는 미등재 모델에도 예외 대신 기능이 빈 정보를 돌려줄 때가
+    있어(``openai/gpt-6-luna``) 그 key가 실제로 등재됐는지까지 확인한다. 그러지
+    않으면 아직 레지스트리에 없는 새 모델을 "미지원"으로 막는다.
+    """
+    if model_id in litellm.model_cost:
+        return True
+    try:
+        info = litellm.get_model_info(model=model_id)
+    except Exception:  # noqa: BLE001
+        return False
+    return info.get("key") in litellm.model_cost
+
+
 def require_tool_calling(provider: str, model: str) -> None:
     """tool call을 낼 수 없다고 **확인된** 조합이면 기동을 막는다.
 
@@ -90,16 +109,7 @@ def require_tool_calling(provider: str, model: str) -> None:
     provider = require_supported_provider(provider)
     model_id = f"{_PROVIDER_PREFIX[provider]}/{model}"
 
-    # ``model_cost`` 키를 직접 찾지 않는다. openai 모델은 prefix 없이(``gpt-4o``)
-    # 등재돼 있어 ``openai/...``로 찾으면 늘 미등재로 읽힌다. get_model_info는
-    # provider별 키 규칙을 안다. 다만 미등재 모델에도 예외 대신 기능이 빈 정보를
-    # 돌려줄 때가 있어(``openai/gpt-6-luna``), 돌려준 key가 실제로 등재됐는지까지
-    # 본다. 그러지 않으면 아직 레지스트리에 없는 새 모델을 "미지원"으로 막는다.
-    try:
-        info = litellm.get_model_info(model=model_id)
-    except Exception:  # noqa: BLE001
-        info = None
-    if info is None or info.get("key") not in litellm.model_cost:
+    if not _is_registered(model_id):
         _logger.warning(_UNVERIFIED_WARNING)
         return
 

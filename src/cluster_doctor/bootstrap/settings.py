@@ -168,6 +168,12 @@ class Settings(LoggingSettings):
             raise ValueError("nvidia_api_key is required when llm_provider=nvidia_nim")
         return v
 
+    @field_validator("openai_api_key", "openai_model", "openai_base_url")
+    @classmethod
+    def _strip_openai_value(cls, v: str) -> str:
+        # 검증만 strip하고 원래 값을 보내면 끝의 공백·개행이 기동은 통과하고 첫 호출에서 실패한다.
+        return v.strip()
+
     @model_validator(mode="after")
     def _require_openai_details(self) -> "Settings":
         # 다른 provider와 달리 모델 기본값이 없다. 계정마다 쓸 수 있는 모델이 달라
@@ -180,7 +186,7 @@ class Settings(LoggingSettings):
                 ("openai_api_key", self.openai_api_key),
                 ("openai_model", self.openai_model),
             )
-            if not value.strip()
+            if not value
         ]
         if missing:
             raise ValueError("llm_provider=openai requires: " + ", ".join(missing))
@@ -222,8 +228,8 @@ class Settings(LoggingSettings):
     @property
     def llm_api_base(self) -> str | None:
         """endpoint를 바꿀 때만 값을 갖는다. ``None``이면 litellm이 provider 기본 endpoint를 쓴다."""
-        if self.llm_provider == "openai" and self.openai_base_url.strip():
-            return self.openai_base_url.strip()
+        if self.llm_provider == "openai" and self.openai_base_url:
+            return self.openai_base_url
         return None
 
 
