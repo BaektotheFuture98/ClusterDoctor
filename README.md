@@ -243,23 +243,7 @@ Main Agent는 원본 로그를 보지 않습니다. 시작 메시지로 트리�
 
 ### 로컬 보고서 정리
 
-`REPORT_DIR`의 보고서는 자동으로 지우지 않고 보관 기간 설정도 없으므로 서버에서 직접 정리합니다. 보고서에는 쿼리 조건과 회사·사용자 식별자가 담길 수 있으니 오래 쌓아 두지 않습니다.
-
-- SFTP 업로드에 실패한 보고서는 로컬 파일이 유일한 사본입니다. 로그에서 `리포트 SFTP 업로드 실패`를 찾아 해당 파일을 다시 올린 뒤에 지웁니다.
-- 지우기 전에 대상을 먼저 확인합니다. 아래는 수정된 지 30일이 지난 보고서입니다.
-
-  ```bash
-  find <REPORT_DIR> -maxdepth 1 -name 'report-*.html' -mtime +30 -print
-  find <REPORT_DIR> -maxdepth 1 -name 'report-*.html' -mtime +30 -delete
-  ```
-
-- 주기적으로 정리하려면 실행 계정의 crontab에 넣습니다. 매일 03시에 30일 지난 보고서를 지우는 예입니다.
-
-  ```
-  0 3 * * * find <REPORT_DIR> -maxdepth 1 -name 'report-*.html' -mtime +30 -delete
-  ```
-
-- `<REPORT_DIR>`는 절대 경로로 적습니다. 기본값 `reports`는 작업 디렉터리 기준 상대 경로라 cron에서는 다른 곳을 가리킵니다.
+애플리케이션은 `REPORT_DIR`의 보고서를 지우지 않으므로 운영자가 주기적으로 정리해야 합니다. SFTP 업로드에 실패했거나 SFTP를 쓰지 않으면 로컬 파일이 유일한 사본이니 지우기 전에 확인합니다.
 
 ### Kafka 연결 감시
 
