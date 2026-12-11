@@ -2,6 +2,21 @@
 
 이 프로젝트는 [SemVer](https://semver.org/lang/ko/)를 따른다. 운영에 영향을 주는 비호환 변경은 major, 기능 추가·동작 변경은 minor, 버그 수정과 문서·테스트 변경은 patch로 올린다. 개발 도구(`.claude/`, `tests/`)만 바뀌면 버전을 올리지 않고 아래 Unreleased에 적어 다음 릴리스에 싣는다.
 
+## [0.5.0] - 2026-12-11
+
+### 추가
+- OpenAI를 LLM provider로 쓸 수 있다(`LLM_PROVIDER=openai`). OpenAI에서 발급받은 키와 모델명만 있으면 되고, `OPENAI_BASE_URL`을 적으면 게이트웨이·vLLM 같은 OpenAI 호환 서버로 보낸다. 분석 호출과 에이전트 호출이 같은 endpoint를 쓴다.
+- 기동 시 tool call 지원 확인이 OpenAI 모델에도 적용된다. litellm 레지스트리에 있는 모델은 미지원이면 기동이 멈추고, 아직 레지스트리에 없는 새 모델(예: `gpt-6-luna`, 설치된 litellm 1.102.1 기준)은 경고만 남기고 진행한다. 레지스트리에 없는 모델은 비용이 0으로 기록된다.
+
+### 변경
+- ES 요청의 `x-opaque-id`에서 service를 `app`, user를 `rca_auto_agent`로 바꿨다. ES slowlog·query log에서 ClusterGuard 요청을 이 값으로 찾는다.
+
+### 운영 영향
+- 기존 `.env` 변수의 이름·의미는 바뀌지 않는다. OpenAI를 쓰려면 `LLM_PROVIDER=openai`, `OPENAI_API_KEY`, `OPENAI_MODEL`을 넣는다. `OPENAI_BASE_URL`은 OpenAI 본사 API를 쓰면 비워 둔다.
+- 서버 셸에 `OPENAI_API_KEY`·`OPENAI_BASE_URL`이 export돼 있으면 `.env`보다 우선한다.
+- ES에서 ClusterGuard 요청을 `service=cluster-guard`·`user=agent`로 찾던 조회가 있으면 새 값으로 바꾼다.
+- 보고서 형식·파일명, SFTP 경로는 바뀌지 않는다.
+
 ## [0.4.1] - 2026-11-25
 
 ### 수정
