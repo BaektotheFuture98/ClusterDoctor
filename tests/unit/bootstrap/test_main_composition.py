@@ -235,7 +235,9 @@ async def test_composition_failure_cleans_clients_before_consumer(settings, clie
     monkeypatch.setattr(app, "KafkaConsumerAdapter", lambda **kw: pytest.fail("consumer created before validation"))
     if failure == "model-validation":
         # model_cost에 넣지 않는다. get_model_info가 lru_cache라 다음 케이스까지 "등재"로 남는다.
-        monkeypatch.setattr(chat_model.litellm, "get_model_info", lambda **kw: {"supports_function_calling": False})
+        monkeypatch.setattr(
+            chat_model.litellm, "get_model_info", lambda **kw: {"key": "gpt-4o", "supports_function_calling": False}
+        )
         monkeypatch.setattr(chat_model.litellm, "supports_function_calling", lambda **kw: False)
         error, message = ConfigurationError, "tool call"
     elif failure == "analysis-harness":

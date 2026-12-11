@@ -108,6 +108,13 @@ def test_tool_calling_is_verified_for_registered_openai_model(caplog):
     assert chat_model._UNVERIFIED_WARNING not in caplog.text
 
 
+@pytest.mark.parametrize("model", ["gpt-6-luna", "no-such-model"])
+def test_unregistered_openai_model_only_warns(model, caplog):
+    # get_model_info는 미등재 모델에도 기능이 빈 정보를 돌려줄 때가 있다. 그것을 "미지원"으로 읽으면 새 모델을 막는다.
+    chat_model.require_tool_calling("openai", model)
+    assert chat_model._UNVERIFIED_WARNING in caplog.text
+
+
 def test_openai_model_without_tool_calling_is_rejected():
     with pytest.raises(chat_model.ConfigurationError):
         chat_model.require_tool_calling("openai", "text-embedding-3-small")
