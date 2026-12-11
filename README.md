@@ -241,6 +241,10 @@ Main Agent는 원본 로그를 보지 않습니다. 시작 메시지로 트리�
 - 업로드는 사건 처리 흐름 안에서 기다립니다. 서버에 접속할 수 없으면 그 사건의 게시가 약 20초 늦어질 수 있습니다.
 - 접속 정보를 바꾼 뒤에는 `uv run python scripts/upload_report_sftp.py`로 최근 보고서 한 건을 올려 확인합니다.
 
+### 로컬 보고서 정리
+
+애플리케이션은 `REPORT_DIR`의 보고서를 지우지 않으므로 운영자가 주기적으로 정리해야 합니다. SFTP 업로드에 실패했거나 SFTP를 쓰지 않으면 로컬 파일이 유일한 사본이니 지우기 전에 확인합니다.
+
 ### Kafka 연결 감시
 
 - offset은 `(group, topic, partition)` 기준입니다. committed offset이 없으면 `auto_offset_reset=latest`로 끝에서 시작하므로, 처음 기동하기 전에 보낸 메시지는 읽지 않습니다.
