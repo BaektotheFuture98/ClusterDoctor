@@ -90,7 +90,12 @@ def require_tool_calling(provider: str, model: str) -> None:
     provider = require_supported_provider(provider)
     model_id = f"{_PROVIDER_PREFIX[provider]}/{model}"
 
-    if model_id not in litellm.model_cost:
+    # ``model_cost`` 키를 직접 찾지 않는다. openai 모델은 prefix 없이(``gpt-4o``)
+    # 등재돼 있어 ``openai/...``로 찾으면 늘 미등재로 읽힌다. get_model_info는
+    # provider별 키 규칙을 알고, 미등재면 예외를 던진다.
+    try:
+        litellm.get_model_info(model=model_id)
+    except Exception:  # noqa: BLE001
         _logger.warning(_UNVERIFIED_WARNING)
         return
 

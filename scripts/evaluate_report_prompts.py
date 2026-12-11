@@ -66,7 +66,7 @@ def evaluate(*,mode='offline',cases_path=DEFAULT_CASES,env_file=None):
     if mode=='live':
         from cluster_doctor.bootstrap.settings import Settings
         settings=Settings(_env_file=env_file or '.env')
-        call=build_structured_call(provider=settings.llm_provider,model=settings.llm_model,api_key=settings.llm_api_key)
+        call=build_structured_call(provider=settings.llm_provider,model=settings.llm_model,api_key=settings.llm_api_key,api_base=settings.llm_api_base)
     results=[]
     for case in cases:
         window,builder,evidence=inputs(case)

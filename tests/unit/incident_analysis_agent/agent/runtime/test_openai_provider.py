@@ -102,6 +102,17 @@ def test_complete_omits_api_base_when_not_given(monkeypatch):
     assert "api_base" not in calls[0]
 
 
+def test_tool_calling_is_verified_for_registered_openai_model(caplog):
+    # openai 모델은 레지스트리에 prefix 없이 등재돼 있다. 직접 키를 찾으면 미확인 경고로 빠진다.
+    chat_model.require_tool_calling("openai", "gpt-4o")
+    assert chat_model._UNVERIFIED_WARNING not in caplog.text
+
+
+def test_openai_model_without_tool_calling_is_rejected():
+    with pytest.raises(chat_model.ConfigurationError):
+        chat_model.require_tool_calling("openai", "text-embedding-3-small")
+
+
 def test_chat_model_uses_same_endpoint():
     model = chat_model.build_chat_model(
         provider="openai",
