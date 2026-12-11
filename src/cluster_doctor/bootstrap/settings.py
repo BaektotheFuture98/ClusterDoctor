@@ -4,7 +4,7 @@ from typing import Literal
 from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-LlmProvider = Literal["gemini", "nvidia_nim"]
+LlmProvider = Literal["gemini", "nvidia_nim", "openai_compatible"]
 
 _DEFAULT_LOG_MAX_BYTES = 10 * 1024 * 1024
 _DEFAULT_LOG_BACKUP_COUNT = 5
@@ -53,6 +53,12 @@ class Settings(LoggingSettings):
 
     nvidia_api_key: str = ""
     nvidia_model: str = "google/gemma-4-31b-it"
+
+    # OpenAI Chat Completions 규격을 따르는 임의의 서버(vLLM, 사내 게이트웨이 등).
+    # base_url은 보통 ``/v1``까지 포함한다.
+    openai_compatible_api_key: str = ""
+    openai_compatible_model: str = ""
+    openai_compatible_base_url: str = ""
 
     clickhouse_url: str
     clickhouse_user: str = "default"
@@ -162,6 +168,27 @@ class Settings(LoggingSettings):
             raise ValueError("nvidia_api_key is required when llm_provider=nvidia_nim")
         return v
 
+    @model_validator(mode="after")
+    def _require_openai_compatible_details(self) -> "Settings":
+        # 키가 필요 없는 서버라도 빈 키를 막는다. 비어 있으면 openai 클라이언트가
+        # OPENAI_API_KEY 환경변수로 넘어가 의도하지 않은 키를 그 서버로 보낸다.
+        if self.llm_provider != "openai_compatible":
+            return self
+        missing = [
+            name
+            for name, value in (
+                ("openai_compatible_api_key", self.openai_compatible_api_key),
+                ("openai_compatible_model", self.openai_compatible_model),
+                ("openai_compatible_base_url", self.openai_compatible_base_url),
+            )
+            if not value.strip()
+        ]
+        if missing:
+            raise ValueError(
+                "llm_provider=openai_compatible requires: " + ", ".join(missing)
+            )
+        return self
+
     @field_validator("cluster_name")
     @classmethod
     def _require_cluster_name(cls, v: str) -> str:
@@ -184,6 +211,7 @@ class Settings(LoggingSettings):
         return {
             "gemini": self.gemini_api_key,
             "nvidia_nim": self.nvidia_api_key,
+            "openai_compatible": self.openai_compatible_api_key,
         }[self.llm_provider]
 
     @property
@@ -191,7 +219,15 @@ class Settings(LoggingSettings):
         return {
             "gemini": self.gemini_model,
             "nvidia_nim": self.nvidia_model,
+            "openai_compatible": self.openai_compatible_model,
         }[self.llm_provider]
+
+    @property
+    def llm_api_base(self) -> str | None:
+        """endpoint를 직접 지정하는 provider만 값을 갖는다. 나머지는 litellm 기본값을 쓴다."""
+        if self.llm_provider == "openai_compatible":
+            return self.openai_compatible_base_url.strip()
+        return None
 
 
 class ConfigurationError(RuntimeError):

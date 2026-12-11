@@ -156,7 +156,9 @@ def test_composition_shares_model_seams_and_explicit_configuration(settings, cli
         assert seams.node_log_fetcher._password == "ssh-password"
         assert seams.node_log_fetcher._port == 2222
         assert seams.report_writer._call_llm is seams.call_llm
-        assert seams.call_llm.keywords == dict(provider="nvidia_nim", model="explicit-model", api_key="explicit-key")
+        assert seams.call_llm.keywords == dict(
+            provider="nvidia_nim", model="explicit-model", api_key="explicit-key", api_base=None
+        )
     assert clients[0] == ["es", "ch"]
 
 
