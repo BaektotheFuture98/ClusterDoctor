@@ -288,14 +288,20 @@ class ReportWriter:
 
 
 def build_structured_call(
-    *, provider: str, model: str, api_key: str
+    *, provider: str, model: str, api_key: str, api_base: str | None = None
 ) -> Callable[..., str]:
-    """provider/model/api_key를 한 번 묶어 둔 호출자를 만든다.
+    """provider/model/api_key/api_base를 한 번 묶어 둔 호출자를 만든다.
 
     이 계층 아래(워크플로 노드, Validator, ReportWriter)는 누구에게 묻는지
     모른다 — 그 결정은 조립 시점에 한 번만 이뤄진다.
     """
-    return partial(_structured_call, provider=provider, model=model, api_key=api_key)
+    return partial(
+        _structured_call,
+        provider=provider,
+        model=model,
+        api_key=api_key,
+        api_base=api_base,
+    )
 
 
 def _structured_call(
@@ -304,6 +310,7 @@ def _structured_call(
     provider: str,
     model: str,
     api_key: str,
+    api_base: str | None = None,
     response_format=None,
 ) -> str:
     return complete(
@@ -312,4 +319,5 @@ def _structured_call(
         model=model,
         api_key=api_key,
         response_format=response_format,
+        api_base=api_base,
     )

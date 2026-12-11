@@ -210,14 +210,20 @@ def compose_analysis_service(settings: Settings, resources: RuntimeResources) ->
     )
     provider = require_supported_provider(settings.llm_provider)
     call_llm = build_structured_call(
-        provider=provider, model=settings.llm_model, api_key=settings.llm_api_key
+        provider=provider,
+        model=settings.llm_model,
+        api_key=settings.llm_api_key,
+        api_base=settings.llm_api_base,
     )
     thresholds = NodeMetricThresholds(
         heap_warn_percent=settings.node_heap_warn_percent,
         queue_warn=settings.node_queue_warn,
     )
     model = build_chat_model(
-        provider=provider, model=settings.llm_model, api_key=settings.llm_api_key
+        provider=provider,
+        model=settings.llm_model,
+        api_key=settings.llm_api_key,
+        api_base=settings.llm_api_base,
     )
     wiki_url = settings.monitoring_wiki_url.strip()
     wiki_investigator = (

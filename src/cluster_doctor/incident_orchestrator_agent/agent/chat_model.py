@@ -53,7 +53,10 @@ _logger = logging.getLogger(__name__)
 # 운영자에게 알려 줄 **설정 이름**. 값은 넣지 않는다 — 이 경로가 함께 다루는
 # 값 중 하나가 API 키이고, "지금 값은 이것"을 찍는 습관이 키를 찍는 사고로
 # 이어진다. 이름만으로 고칠 자리는 충분히 특정된다.
-_SETTING_HINT = "settings의 llm_provider와 모델 설정(gemini_model / nvidia_model)"
+_SETTING_HINT = (
+    "settings의 llm_provider와 모델 설정"
+    "(gemini_model / nvidia_model / openai_model)"
+)
 
 # 로그 메시지는 ASCII로 쓴다. root StreamHandler가 sys.stderr에 쓰고 Python이
 # OS 로케일로 인코딩하므로(한국어 Windows에서 cp949) 한국어를 쓰면 UTF-8
@@ -63,8 +66,28 @@ _UNVERIFIED_WARNING = (
     "entry for the configured provider/model, so its capability is unknown. "
     "The main DeepAgent delegates only through tool calls and will not be "
     "able to work if the model cannot emit them. "
-    "Settings to check: llm_provider, gemini_model, nvidia_model."
+    "Settings to check: llm_provider, gemini_model, nvidia_model, "
+    "openai_model."
 )
+
+
+def _is_registered(model_id: str) -> bool:
+    """litellm 레지스트리에 이 모델의 항목이 실제로 있는가.
+
+    ``model_id`` 그대로 등재돼 있으면 등재다(gemini·nvidia_nim의 키 형식).
+    openai 모델은 prefix 없이(``gpt-4o``) 등재돼 있어 그것만으로는 늘 미등재로
+    읽히므로, provider별 키 규칙을 아는 get_model_info가 찾은 key도 본다. 다만
+    get_model_info는 미등재 모델에도 예외 대신 기능이 빈 정보를 돌려줄 때가
+    있어(``openai/gpt-6-luna``) 그 key가 실제로 등재됐는지까지 확인한다. 그러지
+    않으면 아직 레지스트리에 없는 새 모델을 "미지원"으로 막는다.
+    """
+    if model_id in litellm.model_cost:
+        return True
+    try:
+        info = litellm.get_model_info(model=model_id)
+    except Exception:  # noqa: BLE001
+        return False
+    return info.get("key") in litellm.model_cost
 
 
 def require_tool_calling(provider: str, model: str) -> None:
@@ -86,7 +109,7 @@ def require_tool_calling(provider: str, model: str) -> None:
     provider = require_supported_provider(provider)
     model_id = f"{_PROVIDER_PREFIX[provider]}/{model}"
 
-    if model_id not in litellm.model_cost:
+    if not _is_registered(model_id):
         _logger.warning(_UNVERIFIED_WARNING)
         return
 
@@ -101,7 +124,9 @@ def require_tool_calling(provider: str, model: str) -> None:
         )
 
 
-def build_chat_model(*, provider: str, model: str, api_key: str) -> BaseChatModel:
+def build_chat_model(
+    *, provider: str, model: str, api_key: str, api_base: str | None = None
+) -> BaseChatModel:
     """DeepAgent가 tool loop를 돌릴 수 있는 chat model을 만든다.
 
     ``ChatLiteLLM``을 쓰는 이유는 provider 선택이 이미 litellm 문자열 규약
@@ -114,6 +139,8 @@ def build_chat_model(*, provider: str, model: str, api_key: str) -> BaseChatMode
         model=f"{_PROVIDER_PREFIX[provider]}/{model}",
         # 키는 파라미터로만 전달한다. 모델 문자열이나 URL에 싣지 않는다.
         api_key=api_key,
+        # None이면 litellm이 provider 기본 endpoint를 쓴다.
+        api_base=api_base,
         # LangChain 자체 재시도는 끈다. 429/503 재시도는
         # RateLimitRetryMiddleware가 오류 종류와 대기 시간을 확인해 관리한다.
         max_retries=0,

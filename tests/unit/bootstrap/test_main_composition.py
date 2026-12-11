@@ -156,7 +156,9 @@ def test_composition_shares_model_seams_and_explicit_configuration(settings, cli
         assert seams.node_log_fetcher._password == "ssh-password"
         assert seams.node_log_fetcher._port == 2222
         assert seams.report_writer._call_llm is seams.call_llm
-        assert seams.call_llm.keywords == dict(provider="nvidia_nim", model="explicit-model", api_key="explicit-key")
+        assert seams.call_llm.keywords == dict(
+            provider="nvidia_nim", model="explicit-model", api_key="explicit-key", api_base=None
+        )
     assert clients[0] == ["es", "ch"]
 
 
@@ -232,7 +234,10 @@ async def test_composition_failure_cleans_clients_before_consumer(settings, clie
     monkeypatch.setattr(app, "get_settings", lambda: settings)
     monkeypatch.setattr(app, "KafkaConsumerAdapter", lambda **kw: pytest.fail("consumer created before validation"))
     if failure == "model-validation":
-        monkeypatch.setitem(chat_model.litellm.model_cost, "nvidia_nim/explicit-model", {"supports_function_calling": False})
+        # model_cost에 넣지 않는다. get_model_info가 lru_cache라 다음 케이스까지 "등재"로 남는다.
+        monkeypatch.setattr(
+            chat_model.litellm, "get_model_info", lambda **kw: {"key": "gpt-4o", "supports_function_calling": False}
+        )
         monkeypatch.setattr(chat_model.litellm, "supports_function_calling", lambda **kw: False)
         error, message = ConfigurationError, "tool call"
     elif failure == "analysis-harness":
